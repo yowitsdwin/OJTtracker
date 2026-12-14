@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0D0C" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OJT Tracker" />
+  <meta name="description" content="Minimalist offline-first OJT Hours Tracker for students with swipe time logging and contribution calendar." />
+  <title>OJT Hours Tracker</title>
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+    <div class="emerald-aura" aria-hidden="true"></div>
+
+    <!-- TOP BAR -->
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <div class="date-nav-group" role="group" aria-label="Date navigation">
+          <button id="prev-day-btn" type="button" class="date-step-btn" title="Previous day" aria-label="Previous day">‹</button>
+          <button id="date-reset-btn" type="button" class="date-pill-btn" title="Jump to Today">
+            <span id="date-dot" class="pulse-dot"></span>
+            <span id="selected-date-label">Today</span>
+          </button>
+          <button id="next-day-btn" type="button" class="date-step-btn" title="Next day" aria-label="Next day">›</button>
+        </div>
+
+        <div id="network-status-badge" class="status-badge">
+          <span id="network-dot" class="status-dot"></span>
+          <span id="network-label">Offline Ready</span>
+        </div>
+
+        <button id="header-install-btn" type="button" class="header-install-btn hidden">
+          <span>↓</span>
+          <span>Install</span>
+        </button>
+      </div>
+
+      <button id="open-settings-btn" type="button" class="settings-trigger-btn" aria-label="Settings & Schedule" title="Settings & Schedule">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M16 2L18.9 13.1L30 16L18.9 18.9L16 30L13.1 18.9L2 16L13.1 13.1L16 2Z" fill="url(#starGrad)" stroke="rgba(255,255,255,0.28)" stroke-width="0.8"/>
+          <defs>
+            <linearGradient id="starGrad" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="100%" stop-color="#8A948E"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </button>
+    </header>
+
+    <!-- HERO SECTION -->
+    <section class="hero-section">
+      <span class="hero-eyebrow">Remaining Hours</span>
+      <h1 id="remaining-time-display" class="hero-countdown tabular-nums">500:00</h1>
+
+      <div class="hero-meta">
+        <p id="expected-completion-text" class="hero-completion">
+          Est. completion: <span class="highlight">Calculating...</span>
+        </p>
+        <p class="hero-subline">
+          Logged on day: <span id="today-logged-text" class="emerald">0h 00m</span> / <span id="max-daily-text">8h</span> max
+        </p>
+        <p class="hero-subline">
+          Completed: <span id="total-completed-text" class="emerald">0h 00m</span> / <span id="total-required-text">500h</span>
+        </p>
+        <div class="hero-progress-track" aria-hidden="true">
+          <div id="hero-progress-fill" class="hero-progress-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MIDDLE SECTION: SWIPEABLE SHIFT ENTRIES -->
+    <main class="entries-section">
+      <div id="entries-container" class="entries-list no-scrollbar"></div>
+
+      <div class="entries-footer-row">
+        <span class="gesture-hint">
+          Swipe <span class="in">→ IN</span> · <span class="out">← OUT</span> · Hold to edit
+        </span>
+
+        <button id="add-entry-btn" type="button" class="add-entry-btn" aria-label="Add Shift Entry" title="Add another IN / OUT shift">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+    </main>
+
+    <!-- BOTTOM SECTION: DARK MONTHLY CALENDAR WITH ISO WEEK NUMBERS -->
+    <footer class="calendar-footer">
+      <div class="calendar-card">
+        <div class="cal-top-row">
+          <div>
+            <p id="cal-header-weekday" class="cal-weekday">Today</p>
+            <h2 id="cal-header-fulldate" class="cal-fulldate">—</h2>
+          </div>
+          <button id="cal-jump-today-btn" type="button" class="cal-jump-btn hidden">Today</button>
+        </div>
+
+        <div class="cal-month-nav">
+          <button id="cal-prev-month-btn" type="button" aria-label="Previous Month" class="cal-nav-btn">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M10.5 3L5.5 8L10.5 13V3Z"/>
+            </svg>
+          </button>
+          <span id="cal-month-year-label" class="cal-month-label">—</span>
+          <button id="cal-next-month-btn" type="button" aria-label="Next Month" class="cal-nav-btn">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M5.5 3L10.5 8L5.5 13V3Z"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="cal-grid-8 cal-weekdays-head">
+          <span class="cal-wk-head">Wk</span>
+          <span>S</span>
+          <span>M</span>
+          <span>T</span>
+          <span>W</span>
+          <span>T</span>
+          <span>F</span>
+          <span>S</span>
+        </div>
+
+        <div id="monthly-calendar-grid" class="cal-rows"></div>
+
+        <div class="cal-footer-bar">
+          <span id="cal-selected-summary" class="cal-summary">Tap any date to inspect or log</span>
+          <div class="cal-legend">
+            <span style="display:inline-flex;align-items:center;gap:4px;">
+              <span style="width:6px;height:6px;border-radius:9999px;background:#34D399;"></span> Logged
+            </span>
+            <span style="display:inline-flex;align-items:center;gap:4px;">
+              <span style="width:6px;height:6px;border-radius:9999px;background:#1F8A9E;"></span> Selected
+            </span>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- MODAL 1: ONBOARDING -->
+    <div id="onboarding-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="onboard-title">
+      <div class="modal-card">
+        <div style="width:44px;height:44px;border-radius:16px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.03);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+          <svg width="20" height="20" viewBox="0 0 32 32" fill="none" style="color:#34D399;">
+            <path d="M16 2L18.9 13.1L30 16L18.9 18.9L16 30L13.1 18.9L2 16L13.1 13.1L16 2Z" fill="currentColor"/>
+          </svg>
+        </div>
+
+        <h2 id="onboard-title" class="modal-title" style="text-align:center;font-size:20px;">Set Required OJT Hours</h2>
+        <p class="modal-subtitle" style="text-align:center;font-size:12px;line-height:1.5;margin-top:6px;">
+          Enter the total internship hours required by your program to start your offline countdown.
+        </p>
+
+        <div class="stack-4 mt-5">
+          <div>
+            <label for="onboard-hours-input" class="field-label">Total Required Hours</label>
+            <div style="position:relative;">
+              <input id="onboard-hours-input" type="number" min="1" max="5000" value="500" class="dark-input tabular-nums" style="font-size:18px;padding-right:64px;" />
+              <span style="position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--text-muted);">hours</span>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="onboard-max-input" class="field-label">Max Hours / Day</label>
+              <input id="onboard-max-input" type="number" min="1" max="24" step="0.5" value="8" class="dark-input tabular-nums" />
+            </div>
+            <div>
+              <label for="onboard-preset-select" class="field-label">Work Week</label>
+              <select id="onboard-preset-select" class="dark-select">
+                <option value="mon-fri">Mon – Fri (5d)</option>
+                <option value="mon-sat">Mon – Sat (6d)</option>
+                <option value="all">All 7 Days</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <button id="onboard-save-btn" type="button" class="btn-primary mt-6">Start Tracking</button>
+      </div>
+    </div>
+
+    <!-- MODAL 2: SETTINGS & BACKUP -->
+    <div id="settings-modal" class="modal-backdrop bottom-sheet bottom-sheet-sm-center hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-card no-scrollbar">
+        <div class="modal-header modal-header-bordered">
+          <div>
+            <h3 id="settings-title" class="modal-title">OJT Configuration</h3>
+            <p class="modal-subtitle">Schedule, Install & Offline Data</p>
+          </div>
+          <button id="close-settings-btn" type="button" class="icon-close-btn" aria-label="Close settings">✕</button>
+        </div>
+
+        <div class="stack-4 mt-4">
+          <button id="open-guide-btn" type="button" class="guide-trigger-card">
+            <div class="flex-row-gap" style="gap:12px;">
+              <div class="guide-icon-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+              </div>
+              <div>
+                <p style="margin:0;font-size:12px;font-weight:600;color:#FFFFFF;">Gestures & App Guide</p>
+                <p style="margin:2px 0 0;font-size:11px;color:var(--text-secondary);">Swipe controls, calendar & completion formula</p>
+              </div>
+            </div>
+            <span class="keycap-pill">Guide</span>
+          </button>
+
+          <div id="pwa-install-card" class="install-card">
+            <div class="flex-between">
+              <div>
+                <p style="margin:0;font-size:12px;font-weight:600;color:#6EE7B7;display:flex;align-items:center;gap:6px;">
+                  <span>Install Offline App</span>
+                  <span id="pwa-installed-pill" class="hidden" style="padding:2px 8px;border-radius:9999px;font-size:9px;background:rgba(16,185,129,0.22);color:#A7F3D0;">Installed</span>
+                </p>
+                <p style="margin:4px 0 0;font-size:11px;color:var(--text-secondary);line-height:1.4;">
+                  Add to your home screen for instant offline access without a browser bar.
+                </p>
+              </div>
+              <button id="settings-install-btn" type="button" class="install-cta">Install App</button>
+            </div>
+            <div id="pwa-manual-guide" class="hidden" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);font-size:11px;color:#D1D5DB;line-height:1.5;">
+              <p style="margin:0;"><strong style="color:#FFF;">iOS Safari:</strong> Tap <span style="color:#6EE7B7;">Share</span> → <span style="color:#6EE7B7;">Add to Home Screen</span>.</p>
+              <p style="margin:4px 0 0;"><strong style="color:#FFF;">Chrome / Edge:</strong> Open menu (<span style="color:#6EE7B7;">⋮</span>) → <span style="color:#6EE7B7;">Install App</span>.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="settings-required-hours" class="field-label">Required Hours</label>
+              <input id="settings-required-hours" type="number" min="1" max="5000" class="dark-input tabular-nums" />
+            </div>
+            <div>
+              <label for="settings-max-daily" class="field-label">Max Hours / Day</label>
+              <input id="settings-max-daily" type="number" min="1" max="24" step="0.5" class="dark-input tabular-nums" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex-between" style="margin-bottom:6px;">
+              <label for="settings-preset-select" class="field-label" style="margin:0;">Active OJT Days</label>
+              <span id="settings-days-count" style="font-size:11px;color:#34D399;">5 days/wk</span>
+            </div>
+            <select id="settings-preset-select" class="dark-select" style="margin-bottom:8px;">
+              <option value="mon-fri">Mon – Fri (5 days/wk)</option>
+              <option value="mon-sat">Mon – Sat (6 days/wk)</option>
+              <option value="all">All 7 Days</option>
+              <option value="custom">Custom Schedule</option>
+            </select>
+            <div id="weekday-toggles" class="weekday-grid"></div>
+          </div>
+
+          <div>
+            <label class="field-label">Export & Backup</label>
+            <div class="grid-2">
+              <button id="export-csv-btn" type="button" class="btn-secondary">↑ Export CSV</button>
+              <button id="export-json-btn" type="button" class="btn-secondary">↑ Backup JSON</button>
+              <button id="import-json-btn" type="button" class="btn-secondary">↓ Restore JSON</button>
+              <button id="reset-data-btn" type="button" class="btn-secondary" style="color:#FCA5A5;border-color:rgba(239,68,68,0.22);">Reset Data</button>
+              <input id="import-json-file" type="file" accept=".json,application/json" class="hidden" />
+            </div>
+            <div id="reset-confirm-box" class="hidden" style="margin-top:10px;padding:12px;border-radius:14px;border:1px solid rgba(239,68,68,0.3);background:rgba(239,68,68,0.08);">
+              <p style="margin:0;font-size:11px;color:#FCA5A5;">Delete all logged shifts and reset settings?</p>
+              <div class="flex-row-gap" style="margin-top:8px;">
+                <button id="confirm-reset-btn" type="button" class="btn-danger-soft" style="padding:8px 12px;font-size:12px;">Yes, Reset All</button>
+                <button id="cancel-reset-btn" type="button" class="btn-secondary" style="flex:1;padding:8px 12px;">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stack-2 mt-5">
+          <button id="save-settings-btn" type="button" class="btn-primary">Save Changes</button>
+          <button id="replay-onboarding-btn" type="button" class="btn-link-muted">Re-open Onboarding Modal</button>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+          <span style="font-size:10px;color:var(--text-muted);letter-spacing:0.04em;">v2.1.0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 2B: GESTURES & SHORTCUTS GUIDE -->
+    <div id="guide-modal" class="modal-backdrop bottom-sheet bottom-sheet-sm-center hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+      <div class="modal-card no-scrollbar" style="background-color:#141618;">
+        <div class="modal-header modal-header-bordered">
+          <div>
+            <h3 id="guide-title" class="modal-title">OJT Tracker Guide & Gestures</h3>
+            <p class="modal-subtitle">Quick reference for touch gestures & rules</p>
+          </div>
+          <button id="close-guide-btn" type="button" class="icon-close-btn" aria-label="Close guide">✕</button>
+        </div>
+
+        <div class="stack-4 mt-4">
+          <div>
+            <h4 class="guide-section-title">Shift Entries</h4>
+            <div class="stack-2">
+              <div class="guide-row">
+                <span>Log Time IN on a shift card</span>
+                <span class="keycap-pill" style="color:#6EE7B7;border-color:rgba(16,185,129,0.3);">Swipe →</span>
+              </div>
+              <div class="guide-row">
+                <span>Log Time OUT on a shift card</span>
+                <span class="keycap-pill" style="color:#7DD3FC;border-color:rgba(56,189,248,0.3);">Swipe ←</span>
+              </div>
+              <div class="guide-row">
+                <span>Edit, delete, or cancel a shift</span>
+                <div class="flex-row-gap" style="gap:4px;flex-shrink:0;">
+                  <span class="keycap-pill">Hold</span>
+                  <span style="color:var(--text-muted);">+</span>
+                  <span class="keycap-pill">0.5s</span>
+                </div>
+              </div>
+              <div class="guide-row">
+                <span>Add split shift (e.g. Afternoon)</span>
+                <div class="flex-row-gap" style="gap:4px;flex-shrink:0;">
+                  <span class="keycap-pill">Tap</span>
+                  <span style="color:var(--text-muted);">+</span>
+                  <span class="keycap-pill">+</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="guide-divider">
+            <h4 class="guide-section-title">Calendar & Dates</h4>
+            <div class="stack-2">
+              <div class="guide-row">
+                <span>Inspect or log entries for any date</span>
+                <div class="flex-row-gap" style="gap:4px;flex-shrink:0;">
+                  <span class="keycap-pill">Tap</span>
+                  <span style="color:var(--text-muted);">+</span>
+                  <span class="keycap-pill" style="color:#A5F3FC;border-color:rgba(31,138,158,0.4);">Day</span>
+                </div>
+              </div>
+              <div class="guide-row">
+                <span>Browse previous or next month</span>
+                <div class="flex-row-gap" style="gap:4px;flex-shrink:0;">
+                  <span class="keycap-pill">◀</span>
+                  <span style="color:var(--text-muted);">/</span>
+                  <span class="keycap-pill">▶</span>
+                </div>
+              </div>
+              <div class="guide-row">
+                <span>Return immediately to today</span>
+                <span class="keycap-pill">Today</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="guide-divider">
+            <h4 class="guide-section-title">Settings & Offline PWA</h4>
+            <div class="stack-2">
+              <div class="guide-row">
+                <span>Open Menu, Schedule & Backup</span>
+                <div class="flex-row-gap" style="gap:4px;flex-shrink:0;">
+                  <span class="keycap-pill">Tap</span>
+                  <span style="color:var(--text-muted);">+</span>
+                  <span class="keycap-pill">✦</span>
+                </div>
+              </div>
+              <div style="border-radius:14px;border:1px solid rgba(255,255,255,0.07);background:rgba(0,0,0,0.35);padding:12px;font-size:11px;color:var(--text-secondary);line-height:1.5;">
+                <strong style="color:#E5E7EB;">How Expected Completion Works:</strong> Your remaining hours are projected forward across your selected <span style="color:#6EE7B7;">Active OJT Days</span> using your <span style="color:#6EE7B7;">Max Hours / Day</span> cap.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="guide-done-btn" type="button" class="btn-primary mt-5">Got It</button>
+      </div>
+    </div>
+
+    <!-- MODAL 3: TIME PICKER / EDIT -->
+    <div id="time-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="time-modal-title">
+      <div class="modal-card">
+        <div class="modal-header" style="margin-bottom:16px;">
+          <div>
+            <span id="time-modal-badge" style="display:inline-block;padding:2px 10px;border-radius:9999px;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;font-weight:600;margin-bottom:6px;">
+              Time Log
+            </span>
+            <h3 id="time-modal-title" class="modal-title">Set Shift Time</h3>
+          </div>
+          <button id="close-time-modal-btn" type="button" class="icon-close-btn" aria-label="Close time modal">✕</button>
+        </div>
+
+        <div class="stack-4">
+          <div id="in-time-group">
+            <div class="flex-between" style="margin-bottom:6px;">
+              <label for="modal-in-input" class="field-label" style="margin:0;">Time IN</label>
+              <div class="flex-row-gap">
+                <button id="now-in-btn" type="button" class="btn-link-muted" style="width:auto;padding:0;font-size:11px;color:#34D399;">Use Now</button>
+                <button id="clear-in-btn" type="button" class="btn-link-muted" style="width:auto;padding:0;font-size:11px;">Clear</button>
+              </div>
+            </div>
+            <input id="modal-in-input" type="time" class="dark-input tabular-nums" style="font-size:16px;padding:12px 14px;" />
+          </div>
+
+          <div id="out-time-group">
+            <div class="flex-between" style="margin-bottom:6px;">
+              <label for="modal-out-input" class="field-label" style="margin:0;">Time OUT</label>
+              <div class="flex-row-gap">
+                <button id="now-out-btn" type="button" class="btn-link-muted" style="width:auto;padding:0;font-size:11px;color:#38BDF8;">Use Now</button>
+                <button id="clear-out-btn" type="button" class="btn-link-muted" style="width:auto;padding:0;font-size:11px;">Clear</button>
+              </div>
+            </div>
+            <input id="modal-out-input" type="time" class="dark-input tabular-nums" style="font-size:16px;padding:12px 14px;" />
+          </div>
+        </div>
+
+        <div id="time-modal-error" class="inline-error hidden"></div>
+
+        <div class="flex-row-gap mt-6">
+          <button id="now-time-btn" type="button" class="btn-pill-ghost">Use Now</button>
+          <button id="save-time-btn" type="button" class="btn-primary" style="flex:1;">Confirm Time</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 4: LONG-PRESS ACTION SHEET -->
+    <div id="action-sheet-modal" class="modal-backdrop bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="action-sheet-subtitle">
+      <div class="modal-card stack-2">
+        <div style="text-align:center;padding-bottom:8px;">
+          <p style="margin:0;font-size:11px;text-transform:uppercase;letter-spacing:0.14em;color:var(--text-muted);">Shift Entry Options</p>
+          <p id="action-sheet-subtitle" style="margin:4px 0 0;font-size:14px;color:#E5EAE7;font-weight:500;">08:00 AM — 12:00 PM</p>
+        </div>
+
+        <button id="action-edit-btn" type="button" class="btn-secondary" style="width:100%;padding:13px;font-size:14px;">Edit IN & OUT Times</button>
+        <button id="action-delete-btn" type="button" class="btn-danger-soft">Delete Entry</button>
+        <button id="action-cancel-btn" type="button" class="btn-link-muted" style="padding:12px;font-size:14px;">Cancel</button>
+      </div>
+    </div>
+
+    <div id="toast-banner" class="toast-banner" role="status" aria-live="polite">Saved</div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
