@@ -36,46 +36,6 @@ If you already have an earlier version of **OJT Hours Tracker** installed on you
 
 ---
 
-## Deploy to GitHub Pages (Free HTTPS)
-
-GitHub Pages serves your app over `https://`, which is required for Android Chrome/Brave and iOS Safari to install the PWA.
-
-### Option 1: Using GitHub Web UI (No Git CLI needed)
-
-1. Create a new repository on [GitHub](https://github.com/new) (e.g., `ojt-tracker`).
-2. Click **uploading an existing file** and upload all files from this folder:
-   - `index.html`
-   - `styles.css`
-   - `app.js`
-   - `manifest.webmanifest`
-   - `sw.js`
-   - `icons/` (`icon-192.png`, `icon-512.png`, `icon.svg`)
-3. Commit the files to the `main` branch.
-4. Go to your repository **Settings** → **Pages**.
-5. Under **Build and deployment**:
-   - **Source:** `Deploy from a branch`
-   - **Branch:** `main` / `/ (root)`
-6. Click **Save**. After ~1–2 minutes, your app will be live at:
-   ```text
-   https://<your-username>.github.io/ojt-tracker/
-   ```
-
-### Option 2: Using Git CLI
-
-```bash
-cd /home/aldwin/Desktop/OJTTracker
-git init
-git add index.html styles.css app.js manifest.webmanifest sw.js icons README.md
-git commit -m "Initial OJT Hours Tracker PWA"
-git branch -M main
-git remote add origin https://github.com/<your-username>/ojt-tracker.git
-git push -u origin main
-```
-
-Then enable GitHub Pages in **Settings → Pages → Deploy from a branch (`main` / `/ (root)`)**.
-
----
-
 ## Installing on Your Phone
 
 Once your GitHub Pages URL (`https://...`) is live:
